@@ -1,0 +1,558 @@
+[
+    {
+        "id": "3e131978b7da013a",
+        "type": "tab",
+        "label": "🏆 Machine Condition State Dashboard",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "c069e46e6e726d1a",
+        "type": "json",
+        "z": "3e131978b7da013a",
+        "name": "Parse JSON",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 420,
+        "y": 140,
+        "wires": [
+            [
+                "3064a955021bc261",
+                "42667952b71c8adc",
+                "4510b10aca3c5323",
+                "ee9aaed17a047d3a",
+                "17fc9c1042fe4f09"
+            ]
+        ]
+    },
+    {
+        "id": "3064a955021bc261",
+        "type": "function",
+        "z": "3e131978b7da013a",
+        "name": "Route LEDs by label",
+        "func": "let p = msg.payload || {};\nlet label = p.y_label_pred || p.y_label || \"unknown\";\n\nlet healthyMsg = { payload: label === \"healthy\" };\nlet degradingMsg  = { payload: label === \"degrading\" };\nlet faultMsg  = { payload: label === \"fault\" };\n\nreturn [healthyMsg, degradingMsg, faultMsg];",
+        "outputs": 3,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 680,
+        "y": 120,
+        "wires": [
+            [
+                "99b63dca6e9e106d"
+            ],
+            [],
+            []
+        ]
+    },
+    {
+        "id": "4510b10aca3c5323",
+        "type": "function",
+        "z": "3e131978b7da013a",
+        "name": "To chart series1",
+        "func": "let p = msg.payload || {};\nlet msgs = [];\n\nlet ts = Date.now();  \n\nif (typeof p.vib_rms_mms !== 'undefined') {\n    msgs.push({ topic: 'vibration', payload: p.vib_rms_mms, timestamp: ts });\n}\nif (typeof p.accel_peak_g !== 'undefined') {\n    msgs.push({ topic: 'accel', payload: p.accel_peak_g, timestamp: ts });\n}\nreturn [msgs];",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 660,
+        "y": 220,
+        "wires": [
+            [
+                "b5430d4830f3d960"
+            ]
+        ]
+    },
+    {
+        "id": "42667952b71c8adc",
+        "type": "ui_text",
+        "z": "3e131978b7da013a",
+        "group": "3a05091827b116d0",
+        "order": 9,
+        "width": 8,
+        "height": 2,
+        "name": "Predicted state",
+        "label": "Predicted:",
+        "format": "{{msg.payload.y_label_pred || msg.payload.y_label}}",
+        "layout": "row-spread",
+        "className": "",
+        "style": false,
+        "font": "",
+        "fontSize": "",
+        "color": "#000000",
+        "x": 1020,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "51b933ab76ee42d3",
+        "type": "function",
+        "z": "3e131978b7da013a",
+        "name": "Clear dashboard (chart + LEDs + text)",
+        "func": "// ---------- CHECK EMPTY PAYLOAD ----------\nlet isEmptyObject =\n    typeof msg.payload === \"object\" &&\n    !Array.isArray(msg.payload) &&\n    Object.keys(msg.payload).length === 0;\n\nlet isEmptyArray =\n    Array.isArray(msg.payload) &&\n    msg.payload.length === 0;\n\nif (isEmptyObject || isEmptyArray) {\n\n    // ----- RESET MODE -----\n    let normalOff = { payload: false };\n    let alertOff = { payload: false };\n    let alarmOff = { payload: false };\n    let textClear = { payload: \"\" };\n\n    return [null, normalOff, alertOff, alarmOff, textClear];\n}\n",
+        "outputs": 5,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 730,
+        "y": 540,
+        "wires": [
+            [],
+            [
+                "99b63dca6e9e106d"
+            ],
+            [],
+            [],
+            [
+                "42667952b71c8adc"
+            ]
+        ]
+    },
+    {
+        "id": "b5430d4830f3d960",
+        "type": "ui_chart",
+        "z": "3e131978b7da013a",
+        "name": "Vibration values",
+        "group": "3a05091827b116d0",
+        "order": 11,
+        "width": 9,
+        "height": 7,
+        "label": "VIBRATION_ACCEL MONITOR",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm",
+        "interpolate": "linear",
+        "nodata": "No data",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": "1",
+        "removeOlderPoints": "",
+        "removeOlderUnit": "86400",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#0047b3",
+            "#b35000",
+            "#2ca02c",
+            "#d62728",
+            "#9467bd",
+            "#8c564b",
+            "#000000",
+            "#000000",
+            "#000000"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 1020,
+        "y": 220,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "5d867d60e0c9b0b0",
+        "type": "ui_button",
+        "z": "3e131978b7da013a",
+        "name": "",
+        "group": "3a05091827b116d0",
+        "order": 4,
+        "width": 5,
+        "height": 1,
+        "passthru": false,
+        "label": "RESET BUTTON",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "red",
+        "className": "",
+        "icon": "",
+        "payload": "[]",
+        "payloadType": "json",
+        "topic": "topic",
+        "topicType": "msg",
+        "x": 450,
+        "y": 420,
+        "wires": [
+            [
+                "51b933ab76ee42d3",
+                "b5430d4830f3d960",
+                "4cbaeb7317e19e3a"
+            ]
+        ]
+    },
+    {
+        "id": "4cbaeb7317e19e3a",
+        "type": "ui_gauge",
+        "z": "3e131978b7da013a",
+        "name": "📳 Vibration RMS",
+        "group": "3a05091827b116d0",
+        "order": 2,
+        "width": 4,
+        "height": 3,
+        "gtype": "gage",
+        "title": "📳 Vibration RMS",
+        "label": "mm/s",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "20",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 1270,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "17fc9c1042fe4f09",
+        "type": "function",
+        "z": "3e131978b7da013a",
+        "name": "To Sensors1",
+        "func": "let p = msg.payload || {};\n\nlet ts = p.timestamp || null;\n\nlet mTemp = (p.vib_rms_mms !== undefined)\n    ? { payload: Number(p.vib_rms_mms).toFixed(2), timestamp: ts }\n    : null;\n\nreturn [mTemp];",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1050,
+        "y": 400,
+        "wires": [
+            [
+                "4cbaeb7317e19e3a"
+            ]
+        ]
+    },
+    {
+        "id": "ee9aaed17a047d3a",
+        "type": "debug",
+        "z": "3e131978b7da013a",
+        "name": "debug 2",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 400,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "1bab8ae24a443bf8",
+        "type": "ui_template",
+        "z": "3e131978b7da013a",
+        "group": "",
+        "name": "Industrial Theme",
+        "order": 0,
+        "width": 0,
+        "height": 0,
+        "format": "<style>\n    /* =====================================================\n       INDUSTRIAL CONTROL ROOM THEME - Case 3 Bearing Condition\n       dark steel panels, amber warning accents, instrument readouts\n       ===================================================== */\n\n    /* ===== PAGE: dark floor with a faint engineering grid ===== */\n    body.nr-dashboard-theme {\n        background-color: #15181c !important;\n        background-image:\n            linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),\n            linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),\n            radial-gradient(ellipse at top, #2c3239 0%, #15181c 70%) !important;\n        background-size: 32px 32px, 32px 32px, 100% 100% !important;\n        background-attachment: fixed !important;\n        font-family: \"Segoe UI\", Roboto, Arial, sans-serif !important;\n        color: #d7dde4 !important;\n    }\n\n    /* ===== TOP BAR: steel with a hazard stripe ===== */\n    md-toolbar {\n        background: linear-gradient(180deg, #3a4149 0%, #262b31 100%) !important;\n        color: #ffb300 !important;\n        font-weight: 700;\n        letter-spacing: 2px;\n        text-transform: uppercase;\n        border-bottom: 6px solid transparent;\n        border-image: repeating-linear-gradient(45deg, #ffb300 0 14px, #1b1f24 14px 28px) 6;\n        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);\n    }\n\n    md-toolbar .md-toolbar-tools h1 {\n        color: #ffb300 !important;\n    }\n\n    /* ===== GROUP PANEL: machine housing ===== */\n    ui-card-panel {\n        background: linear-gradient(180deg, #2a3037 0%, #1e2227 100%) !important;\n        border: 1px solid #3d454e;\n        border-top: 3px solid #ff8f00;\n        border-radius: 8px !important;\n        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 30px rgba(0, 0, 0, 0.55);\n    }\n\n    .nr-dashboard-cardtitle {\n        color: #ffb300 !important;\n        font-family: \"Consolas\", \"Courier New\", monospace !important;\n        font-weight: 700 !important;\n        font-size: 18px !important;\n        letter-spacing: 2px;\n        text-transform: uppercase;\n    }\n\n    /* Widgets sit on the housing - empty spacer cards disappear */\n    ui-card-panel md-card {\n        background: transparent !important;\n        box-shadow: none !important;\n        color: #d7dde4 !important;\n    }\n\n    /* ===== TILES: recessed instrument displays ===== */\n    ui-card-panel md-card:has(.nr-dashboard-gauge),\n    ui-card-panel md-card:has(.nr-dashboard-chart-container),\n    ui-card-panel md-card.nr-dashboard-ui_led,\n    ui-card-panel md-card.nr-dashboard-text {\n        background: #171a1f !important;\n        border-radius: 6px !important;\n        box-shadow: inset 0 0 0 1px #353c44, inset 0 8px 18px rgba(0, 0, 0, 0.45) !important;\n    }\n\n    .nr-dashboard-gauge-title,\n    .nr-dashboard-chart-title {\n        color: #9aa7b4 !important;\n        font-size: 12px !important;\n        font-weight: 700 !important;\n        letter-spacing: 1.5px;\n        text-transform: uppercase;\n    }\n\n    /* Gauge readout: amber digits, dark track, light needle */\n    .nr-dashboard-gauge svg text {\n        fill: #ffcc66 !important;\n        font-family: \"Consolas\", \"Courier New\", monospace !important;\n        font-weight: 700;\n    }\n\n    .nr-dashboard-gauge svg path[fill=\"#7f7f7f\"] {\n        fill: #3a4048 !important;\n    }\n\n    .nr-dashboard-gauge svg path[fill=\"#111111\"] {\n        fill: #e6edf3 !important;\n    }\n\n    /* Trend charts: draw dark-on-light, shown light-on-dark */\n    .nr-dashboard-chart {\n        background: transparent !important;\n    }\n\n    .nr-dashboard-chart canvas {\n        filter: invert(1) hue-rotate(180deg);\n    }\n\n    .nr-dashboard-ui_led .name {\n        color: #d7dde4 !important;\n        font-family: \"Consolas\", \"Courier New\", monospace !important;\n        font-weight: 700;\n        letter-spacing: 1px;\n        text-transform: uppercase;\n    }\n\n    /* ===== PREDICTED CONDITION ===== */\n    .nr-dashboard-text .label {\n        color: #9aa7b4 !important;\n        text-transform: uppercase;\n        letter-spacing: 1px;\n    }\n\n    .nr-dashboard-text .value {\n        color: #ffb300 !important;\n        font-family: \"Consolas\", \"Courier New\", monospace !important;\n        font-size: 22px !important;\n        font-weight: 800;\n        letter-spacing: 2px;\n        text-transform: uppercase;\n    }\n\n    /* ===== RESET BUTTON: emergency-stop red ===== */\n    .nr-dashboard-button button {\n        background: linear-gradient(180deg, #e53935 0%, #b71c1c 100%) !important;\n        color: #ffffff !important;\n        border: 2px solid #ffb300 !important;\n        border-radius: 6px !important;\n        font-family: \"Consolas\", \"Courier New\", monospace !important;\n        font-weight: 700 !important;\n        letter-spacing: 2px;\n        box-shadow: 0 4px 14px rgba(229, 57, 53, 0.35) !important;\n        transition: filter 0.2s ease;\n    }\n\n    .nr-dashboard-button button:hover {\n        filter: brightness(1.12);\n    }\n</style>",
+        "storeOutMessages": true,
+        "fwdInMessages": true,
+        "resendOnRefresh": true,
+        "templateScope": "global",
+        "className": "",
+        "x": 670,
+        "y": 640,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "99b63dca6e9e106d",
+        "type": "ui_led",
+        "z": "3e131978b7da013a",
+        "order": 1,
+        "group": "3a05091827b116d0",
+        "width": 8,
+        "height": 1,
+        "label": "Healthy",
+        "labelPlacement": "left",
+        "labelAlignment": "left",
+        "colorForValue": [
+            {
+                "color": "#00ff00",
+                "value": "true",
+                "valueType": "bool"
+            },
+            {
+                "color": "#444444",
+                "value": "false",
+                "valueType": "bool"
+            }
+        ],
+        "allowColorForValueInMessage": false,
+        "shape": "dot",
+        "showGlow": true,
+        "name": "led_nor",
+        "x": 1000,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "ac45d7bce0e4831e",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 5,
+        "width": 6,
+        "height": 1
+    },
+    {
+        "id": "31c586f24c96f515",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 2,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "137d5b60ccdb5747",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 4,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "110f7c3248240de1",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 5,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "46e0831e4758fd83",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 7,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "38b89e438531c671",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 9,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "2f2ec6c210c0f75b",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 10,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "0ce3a4299dfd44dd",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 2,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "19758e260a75daf7",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 4,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "cba5404ea6aeba6a",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 6,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "021534077bdfc15b",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 7,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "ecc693c90b311eef",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 8,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "39cf004a3bb528bd",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 9,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "161517f368293e7d",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 10,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "61697357b0b93655",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 11,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "374933dfa07fecb4",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 12,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "563db75571e95419",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 13,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "8906a25ef9f499d2",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 14,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "6775ce60a7404fe8",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 15,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "6e02bf129ad1e5ae",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 16,
+        "width": 1,
+        "height": 1
+    },
+    {
+        "id": "c6294df8ebdd1eac",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 17,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "95ed66c9408a22b4",
+        "type": "ui_spacer",
+        "z": "3e131978b7da013a",
+        "name": "spacer",
+        "group": "",
+        "order": 18,
+        "width": 2,
+        "height": 1
+    },
+    {
+        "id": "3a05091827b116d0",
+        "type": "ui_group",
+        "z": "3e131978b7da013a",
+        "name": "⚙️ Machine Condition State Classification",
+        "tab": "ui_tab_bearing",
+        "order": 2,
+        "disp": true,
+        "width": 29,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "ui_tab_bearing",
+        "type": "ui_tab",
+        "name": "Machine Condition Dashboard",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "d910083e67fb3ec1",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6",
+            "node-red-contrib-ui-led": "0.4.11"
+        }
+    }
+]
